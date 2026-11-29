@@ -1,0 +1,46 @@
+import { MapView } from "@roleparty-ui/map-view.slint";
+
+export component ScreenWindow inherits Window {
+    in property <image> map;
+    in-out property <float> camera-x: root.map.width / 2;
+    in-out property <float> camera-y: root.map.height / 2;
+    in-out property <float> zoom: root.map.width == 0 ? 1 : Math.min(root.width / (root.map.width * 1px), root.height / (root.map.height * 1px));
+
+    preferred-width: 1280px;
+    preferred-height: 720px;
+    background: black;
+
+    MapView {
+        map: root.map;
+        camera-x: root.camera-x;
+        camera-y: root.camera-y;
+        zoom: root.zoom;
+    }
+
+    TouchArea {
+        property <float> start-x;
+        property <float> start-y;
+
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down {
+                self.start-x = root.camera-x;
+                self.start-y = root.camera-y;
+            }
+        }
+
+        moved => {
+            root.camera-x = self.start-x - (self.mouse-x - self.pressed-x) / 1px / root.zoom;
+            root.camera-y = self.start-y - (self.mouse-y - self.pressed-y) / 1px / root.zoom;
+        }
+
+        scroll-event(event) => {
+            let pointer-x = (self.mouse-x - root.width / 2) / 1px;
+            let pointer-y = (self.mouse-y - root.height / 2) / 1px;
+            let zoom = Math.clamp(root.zoom * Math.pow(1.002, event.delta-y / 1px), 0.1, 10);
+            root.camera-x += pointer-x / root.zoom - pointer-x / zoom;
+            root.camera-y += pointer-y / root.zoom - pointer-y / zoom;
+            root.zoom = zoom;
+            accept
+        }
+    }
+}

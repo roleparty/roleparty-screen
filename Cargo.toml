@@ -3,3 +3,10 @@ name = "roleparty-screen"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
+
+[dependencies]
+slint = "1.19.1"
+
+[build-dependencies]
+roleparty-ui = { git = "https://github.com/roleparty/roleparty-ui", tag = "v0.1.0" }
+slint-build = "1.19.1"
