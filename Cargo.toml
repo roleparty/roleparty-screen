@@ -5,7 +5,9 @@ edition = "2024"
 license = "MIT"
 
 [dependencies]
+roleparty-contract-screen-table = { git = "https://github.com/roleparty/roleparty-contract-screen-table", tag = "v0.1.0" }
 slint = "1.19.1"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "sync"] }
 
 [build-dependencies]
 roleparty-ui = { git = "https://github.com/roleparty/roleparty-ui", tag = "v0.1.0" }

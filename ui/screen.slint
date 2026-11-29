@@ -5,6 +5,7 @@ export component ScreenWindow inherits Window {
     in-out property <float> camera-x: root.map.width / 2;
     in-out property <float> camera-y: root.map.height / 2;
     in-out property <float> zoom: root.map.width == 0 ? 1 : Math.min(root.width / (root.map.width * 1px), root.height / (root.map.height * 1px));
+    callback camera-moved();
 
     preferred-width: 1280px;
     preferred-height: 720px;
@@ -31,6 +32,7 @@ export component ScreenWindow inherits Window {
         moved => {
             root.camera-x = self.start-x - (self.mouse-x - self.pressed-x) / 1px / root.zoom;
             root.camera-y = self.start-y - (self.mouse-y - self.pressed-y) / 1px / root.zoom;
+            root.camera-moved();
         }
 
         scroll-event(event) => {
@@ -40,6 +42,7 @@ export component ScreenWindow inherits Window {
             root.camera-x += pointer-x / root.zoom - pointer-x / zoom;
             root.camera-y += pointer-y / root.zoom - pointer-y / zoom;
             root.zoom = zoom;
+            root.camera-moved();
             accept
         }
     }
