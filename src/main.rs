@@ -1,9 +1,12 @@
+mod map;
+
 use std::net::{IpAddr, SocketAddr};
 use std::path::Path;
 
-use roleparty_contract_screen_table::transport::{Fingerprint, connect};
-use roleparty_contract_screen_table::{Camera, PORT, PROTOCOL};
-use tokio::sync::watch;
+use roleparty_contract_screen_table::PORT;
+use roleparty_contract_screen_table::transport::Fingerprint;
+
+use crate::map::infrastructure::{load_map_module, serve_camera_controls};
 
 slint::include_modules!();
 
@@ -18,38 +21,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let window = ScreenWindow::new()?;
     window.set_map(slint::Image::load_from_path(Path::new(&map))?);
 
-    let (sender, receiver) = watch::channel(camera_of(&window));
-    let weak = window.as_weak();
-    window.on_camera_moved(move || {
-        if let Some(window) = weak.upgrade() {
-            sender.send_replace(camera_of(&window));
-        }
-    });
-
     let runtime = tokio::runtime::Runtime::new()?;
-    runtime.spawn(send_camera(address, fingerprint, receiver));
+    let module = load_map_module(&runtime, address, fingerprint);
+    serve_camera_controls(&window, &module);
 
     window.run()?;
     Ok(())
-}
-
-fn camera_of(window: &ScreenWindow) -> Camera {
-    Camera { x: window.get_camera_x(), y: window.get_camera_y(), zoom: window.get_zoom() }
-}
-
-async fn send_camera(address: SocketAddr, fingerprint: Fingerprint, mut receiver: watch::Receiver<Camera>) {
-    let connection = match connect(address, PROTOCOL, fingerprint).await {
-        Ok(connection) => connection,
-        Err(error) => {
-            eprintln!("Cannot connect to the table: {error}");
-            return;
-        }
-    };
-    while receiver.changed().await.is_ok() {
-        let camera = *receiver.borrow_and_update();
-        if let Err(error) = connection.send_latest(&camera) {
-            eprintln!("Cannot send the camera: {error}");
-            return;
-        }
-    }
 }
