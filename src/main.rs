@@ -1,4 +1,5 @@
 mod map;
+mod pairing;
 
 use std::path::Path;
 
