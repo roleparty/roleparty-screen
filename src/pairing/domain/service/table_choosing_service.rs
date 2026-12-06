@@ -12,7 +12,7 @@ pub struct TableChoosingService {
 
 impl ChooseTable for TableChoosingService {
     fn invoke(&self) -> Option<DiscoveredTable> {
-        let tables = self.finder.find_tables();
+        let tables = self.finder.find_tables().ok()?;
         let known_tables = self.known_tables.load();
         if let Some(known_table) = tables.iter().find(|table| known_tables.contains(&table.fingerprint)) {
             return Some(known_table.clone());
@@ -26,21 +26,16 @@ impl ChooseTable for TableChoosingService {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+    use std::error::Error;
     use std::net::SocketAddr;
-    use std::sync::Arc;
     use std::sync::Mutex;
-
-    use crate::pairing::domain::model::DiscoveredTable;
-    use crate::pairing::domain::port::primary::ChooseTable;
-    use crate::pairing::domain::port::secondary::KnownTables;
-    use crate::pairing::domain::port::secondary::TableFinder;
-    use crate::pairing::domain::service::TableChoosingService;
 
     struct FixedFinder(Vec<DiscoveredTable>);
 
     impl TableFinder for FixedFinder {
-        fn find_tables(&self) -> Vec<DiscoveredTable> {
-            self.0.clone()
+        fn find_tables(&self) -> Result<Vec<DiscoveredTable>, Box<dyn Error>> {
+            Ok(self.0.clone())
         }
     }
 

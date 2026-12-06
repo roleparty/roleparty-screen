@@ -1,27 +1,35 @@
 mod map;
 mod pairing;
 
-use std::path::Path;
+use std::{error::Error, path::Path};
 
-use crate::map::infrastructure::{discover_table, load_map_module, serve_camera_controls};
+use crate::map::infrastructure::{load_map_module, serve_camera_controls};
+use crate::pairing::infrastructure::load_pairing_module;
 
 slint::include_modules!();
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn Error>> {
     let mut arguments = std::env::args().skip(1);
     let Some(map) = arguments.next() else {
         return Err("usage: roleparty-screen <map>".into());
     };
 
-    let table = discover_table()?;
+    let config_directory = dirs::config_dir().ok_or("no config directory available")?.join("roleparty");
 
-    let window = ScreenWindow::new()?;
-    window.set_map(slint::Image::load_from_path(Path::new(&map))?);
+    let pairing_module = load_pairing_module(config_directory);
 
-    let runtime = tokio::runtime::Runtime::new()?;
-    let module = load_map_module(&runtime, table.address, table.fingerprint);
-    serve_camera_controls(&window, &module);
+    if let Some(table) = pairing_module.choose_table.invoke() {
+        let window = ScreenWindow::new()?;
+        window.set_map(slint::Image::load_from_path(Path::new(&map))?);
 
-    window.run()?;
+        let runtime = tokio::runtime::Runtime::new()?;
+        let map_module = load_map_module(&runtime, table.address, table.fingerprint.parse()?);
+        serve_camera_controls(&window, &map_module);
+
+        window.run()?;
+    } else {
+        Err("No table found")?;
+    }
+
     Ok(())
 }
