@@ -18,12 +18,16 @@ fn main() -> Result<(), Box<dyn Error>> {
     let config_directory = dirs::config_dir().ok_or("no config directory available")?.join("roleparty");
     let pairing_module = load_pairing_module(config_directory);
 
-    if let Some(table) = pairing_module.choose_table.invoke() {
+    let tables = pairing_module.find_tables.invoke()?;
+
+    if let Some(found_table) = tables.iter().find(|table| table.known).or(tables.first()) {
+        pairing_module.pair_table.invoke(&found_table.table);
+
         let window = ScreenWindow::new()?;
         window.set_map(slint::Image::load_from_path(Path::new(&map))?);
 
         let runtime = tokio::runtime::Runtime::new()?;
-        let map_module = load_map_module(&runtime, table.address, table.fingerprint.parse()?);
+        let map_module = load_map_module(&runtime, found_table.table.address, found_table.table.fingerprint.parse()?);
 
         let map_content = std::fs::read(&map)?;
         map_module.share_map.invoke(Map { content: map_content });
