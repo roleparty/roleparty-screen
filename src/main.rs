@@ -3,6 +3,7 @@ mod pairing;
 
 use std::{error::Error, path::Path};
 
+use crate::map::domain::model::Map;
 use crate::map::infrastructure::{load_map_module, serve_camera_controls};
 use crate::pairing::infrastructure::load_pairing_module;
 
@@ -15,7 +16,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     };
 
     let config_directory = dirs::config_dir().ok_or("no config directory available")?.join("roleparty");
-
     let pairing_module = load_pairing_module(config_directory);
 
     if let Some(table) = pairing_module.choose_table.invoke() {
@@ -24,6 +24,10 @@ fn main() -> Result<(), Box<dyn Error>> {
 
         let runtime = tokio::runtime::Runtime::new()?;
         let map_module = load_map_module(&runtime, table.address, table.fingerprint.parse()?);
+
+        let map_content = std::fs::read(&map)?;
+        map_module.share_map.invoke(Map { content: map_content });
+
         serve_camera_controls(&window, &map_module);
 
         window.run()?;

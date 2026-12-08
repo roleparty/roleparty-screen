@@ -6,9 +6,9 @@ license = "MIT"
 
 [dependencies]
 mdns-sd = "0.22.1"
-roleparty-contract-screen-table = { git = "https://github.com/roleparty/roleparty-contract-screen-table", tag = "v0.3.0" }
+roleparty-contract-screen-table = { git = "https://github.com/roleparty/roleparty-contract-screen-table", tag = "v0.4.0" }
 slint = "1.19.1"
-tokio = { version = "1.54.1", features = ["rt-multi-thread", "sync"] }
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "sync", "macros"] }
 dirs = { version = "7.0.0" }
 
 [build-dependencies]
